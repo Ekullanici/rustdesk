@@ -16,6 +16,10 @@ on:
         # Ekullanici: yalnız Windows + macOS derle (Linux, Android, iOS, sciter atlanır)
         type: boolean
         default: false
+      skip-macos:
+        # Ekullanici: macOS işlerini atla (yalnız Windows yeniden derlenecekse)
+        type: boolean
+        default: false
       conn-type:
         # Ekullanici: "incoming" = müşteri uygulaması, "outgoing" = ekip uygulaması
         type: string
@@ -1003,6 +1007,7 @@ jobs:
 
   build-for-macOS:
     name: ${{ matrix.job.target }}
+    if: ${{ !inputs.skip-macos }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
     strategy:

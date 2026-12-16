@@ -17,6 +17,10 @@ on:
           - musteri
           - ekip
         default: musteri
+      windows-only:
+        description: "Yalnız Windows (macOS atlanır)"
+        type: boolean
+        default: false
 
 jobs:
   check-secret:
@@ -40,5 +44,6 @@ jobs:
     with:
       upload-artifact: true
       desktop-only: true # yalnız Windows + macOS
+      skip-macos: ${{ inputs.windows-only }}
       upload-tag: ${{ inputs.variant == 'ekip' && 'ekullanici-ekip' || 'ekullanici-musteri' }}
       conn-type: ${{ inputs.variant == 'ekip' && 'outgoing' || 'incoming' }}
