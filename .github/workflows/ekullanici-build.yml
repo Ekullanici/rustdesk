@@ -32,6 +32,8 @@ jobs:
 
   build:
     needs: check-secret
+    permissions:
+      contents: write # Release'e yükleme
     uses: ./.github/workflows/flutter-build.yml
     secrets: inherit
     with:
