@@ -1151,7 +1151,8 @@ pub fn main_get_app_name() -> String {
 }
 
 pub fn main_get_app_name_sync() -> SyncReturn<String> {
-    SyncReturn(get_app_name())
+    // Arayüz için görünen ad ("Sonvor Destek"); kurulum yolu async main_get_app_name ile iç adı alır
+    SyncReturn(crate::common::get_display_name())
 }
 
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {

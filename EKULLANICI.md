@@ -15,6 +15,10 @@ Her iki sürümde de sunucu (`ekullanici.com`) ve anahtar derleme sırasında g�
 değiştiremez. rustdesk.com hesabı, adres defteri ve güncelleme kontrolü kapalıdır.
 Kod: `src/common.rs` içindeki `apply_ekullanici_config()`.
 
+Ad: ekranda **Sonvor Destek** (`EKULLANICI_DISPLAY_NAME`). Windows'ta iç ad **SonvorDestek**: servis, kurulum
+klasörü ve exe bu adla oluşur, böylece makinede resmi RustDesk varsa çakışmaz. macOS ve Linux'ta paket adı
+hâlâ RustDesk'tir; oralarda yalnız pencere ve arayüz metinleri değişir.
+
 ## Sunucu
 
 - Sunucu: `ekullanici.com`, kullanıcı `ekullanici`, klasör `~/rustdesk-server`

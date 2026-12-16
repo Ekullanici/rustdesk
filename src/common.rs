@@ -2542,9 +2542,32 @@ const EKULLANICI_CONN_TYPE: &str = match option_env!("EKULLANICI_CONN_TYPE") {
     None => "",
 };
 
+/// Ekranda görünen ad (pencere başlığı, arayüz metinleri)
+pub const EKULLANICI_DISPLAY_NAME: &str = "Sonvor Destek";
+/// Windows'ta iç ad: servis adı, kurulum klasörü, exe adı. Windows betikleri servisi
+/// `sc create {app_name}` ile tırnaksız oluşturduğu için boşluk içeremez.
+/// macOS ve Linux paket/klasör adını APP_NAME ile aradığından orada "RustDesk" kalır.
+#[cfg(windows)]
+const EKULLANICI_WINDOWS_APP_NAME: &str = "SonvorDestek";
+
+/// Arayüzde gösterilecek ad. Ekullanici derlemesinde "Sonvor Destek", değilse APP_NAME.
+pub fn get_display_name() -> String {
+    if is_ekullanici_build() {
+        EKULLANICI_DISPLAY_NAME.to_owned()
+    } else {
+        get_app_name()
+    }
+}
+
 pub fn apply_ekullanici_config() {
     if EKULLANICI_KEY.is_empty() {
         log::error!("EKULLANICI_KEY derleme sırasında verilmedi; sunucu bağlantıyı reddedecek");
+        return;
+    }
+    // Resmi RustDesk ile aynı makinede çakışmasın: ayrı servis, klasör ve exe adı
+    #[cfg(windows)]
+    {
+        *config::APP_NAME.write().unwrap() = EKULLANICI_WINDOWS_APP_NAME.to_owned();
     }
     {
         let mut s = config::OVERWRITE_SETTINGS.write().unwrap();
