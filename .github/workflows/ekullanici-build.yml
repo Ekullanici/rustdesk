@@ -3,6 +3,7 @@ name: Ekullanici Build
 # Elle tetiklenir: Actions > "Ekullanici Build" > Run workflow
 #   musteri : yalnız bağlantı kabul eden uygulama (sonvor.com'dan müşterilere dağıtılır)
 #   ekip    : müşterilere bağlanan uygulama (yalnız Ekullanici ekibi)
+# Yalnız Windows (x64, ARM64) ve macOS (Intel, Apple Silicon) derlenir.
 # Çıktılar aynı adlı GitHub Release'e (ekullanici-musteri / ekullanici-ekip) yüklenir.
 # Gerekli secret: EKULLANICI_KEY = sunucudaki ~/rustdesk-server/data/id_ed25519.pub içeriği
 
@@ -38,5 +39,6 @@ jobs:
     secrets: inherit
     with:
       upload-artifact: true
+      desktop-only: true # yalnız Windows + macOS
       upload-tag: ${{ inputs.variant == 'ekip' && 'ekullanici-ekip' || 'ekullanici-musteri' }}
       conn-type: ${{ inputs.variant == 'ekip' && 'outgoing' || 'incoming' }}
