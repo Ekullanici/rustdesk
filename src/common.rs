@@ -1067,7 +1067,8 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
 }
 
 pub fn check_software_update() {
-    if is_custom_client() {
+    // Ekullanici sürümü rustdesk.com güncellemelerini önermez
+    if is_custom_client() || is_ekullanici_build() {
         return;
     }
     let opt = LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE);
@@ -2515,7 +2516,73 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+// ---------------------------------------------------------------------------
+// Ekullanici yapılandırması (derleme zamanında gömülür)
+//
+//   EKULLANICI_SERVER    : ID + relay sunucusu, varsayılan "ekullanici.com"
+//   EKULLANICI_KEY       : sunucunun açık anahtarı (data/id_ed25519.pub). CI'da
+//                          GitHub secret'ından gelir; repoda tutulmaz.
+//   EKULLANICI_CONN_TYPE : "incoming" -> müşteri uygulaması (yalnız bağlantı kabul eder,
+//                                       kimseye bağlanamaz)
+//                          "outgoing" -> ekip uygulaması (yalnız bağlanır)
+//                          boş        -> ikisi de (geliştirme)
+//
+// Değerler OVERWRITE/HARD ayarlarına yazıldığı için kullanıcı arayüzden değiştiremez.
+// ---------------------------------------------------------------------------
+const EKULLANICI_SERVER: &str = match option_env!("EKULLANICI_SERVER") {
+    Some(s) => s,
+    None => "ekullanici.com",
+};
+const EKULLANICI_KEY: &str = match option_env!("EKULLANICI_KEY") {
+    Some(s) => s,
+    None => "",
+};
+const EKULLANICI_CONN_TYPE: &str = match option_env!("EKULLANICI_CONN_TYPE") {
+    Some(s) => s,
+    None => "",
+};
+
+pub fn apply_ekullanici_config() {
+    if EKULLANICI_KEY.is_empty() {
+        log::error!("EKULLANICI_KEY derleme sırasında verilmedi; sunucu bağlantıyı reddedecek");
+    }
+    {
+        let mut s = config::OVERWRITE_SETTINGS.write().unwrap();
+        s.insert("custom-rendezvous-server".to_owned(), EKULLANICI_SERVER.to_owned());
+        s.insert("relay-server".to_owned(), EKULLANICI_SERVER.to_owned());
+        s.insert("key".to_owned(), EKULLANICI_KEY.to_owned());
+        // rustdesk.com hesap/API sunucusu kullanılmaz
+        s.insert("api-server".to_owned(), "".to_owned());
+        s.insert(keys::OPTION_ALLOW_AUTO_UPDATE.to_owned(), "N".to_owned());
+    }
+    config::OVERWRITE_LOCAL_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_ENABLE_CHECK_UPDATE.to_owned(), "N".to_owned());
+    let mut hard = config::HARD_SETTINGS.write().unwrap();
+    // rustdesk.com hesabı ve adres defteri yok
+    hard.insert("disable-account".to_owned(), "Y".to_owned());
+    hard.insert("disable-ab".to_owned(), "Y".to_owned());
+    match EKULLANICI_CONN_TYPE {
+        "incoming" => {
+            hard.insert("conn-type".to_owned(), "incoming".to_owned());
+            // müşteri ayarları kurcalayamasın
+            hard.insert("disable-settings".to_owned(), "Y".to_owned());
+        }
+        "outgoing" => {
+            hard.insert("conn-type".to_owned(), "outgoing".to_owned());
+        }
+        _ => {}
+    }
+}
+
+#[inline]
+pub fn is_ekullanici_build() -> bool {
+    !EKULLANICI_KEY.is_empty()
+}
+
 pub fn load_custom_client() {
+    apply_ekullanici_config();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

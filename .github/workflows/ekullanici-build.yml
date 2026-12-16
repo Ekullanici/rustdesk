@@ -1,0 +1,40 @@
+name: Ekullanici Build
+
+# Elle tetiklenir: Actions > "Ekullanici Build" > Run workflow
+#   musteri : yalnız bağlantı kabul eden uygulama (sonvor.com'dan müşterilere dağıtılır)
+#   ekip    : müşterilere bağlanan uygulama (yalnız Ekullanici ekibi)
+# Çıktılar aynı adlı GitHub Release'e (ekullanici-musteri / ekullanici-ekip) yüklenir.
+# Gerekli secret: EKULLANICI_KEY = sunucudaki ~/rustdesk-server/data/id_ed25519.pub içeriği
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Hangi uygulama"
+        type: choice
+        options:
+          - musteri
+          - ekip
+        default: musteri
+
+jobs:
+  check-secret:
+    runs-on: ubuntu-latest
+    steps:
+      - name: EKULLANICI_KEY tanımlı mı
+        env:
+          KEY: ${{ secrets.EKULLANICI_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::EKULLANICI_KEY secret'ı tanımlı değil"
+            exit 1
+          fi
+
+  build:
+    needs: check-secret
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: ${{ inputs.variant == 'ekip' && 'ekullanici-ekip' || 'ekullanici-musteri' }}
+      conn-type: ${{ inputs.variant == 'ekip' && 'outgoing' || 'incoming' }}

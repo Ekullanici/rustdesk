@@ -12,6 +12,10 @@ on:
       publish-update-metadata:
         type: boolean
         default: false
+      conn-type:
+        # Ekullanici: "incoming" = müşteri uygulaması, "outgoing" = ekip uygulaması
+        type: string
+        default: ""
 
 # NOTE: F-Droid builder script 'flutter/build_fdroid.sh' reads environment
 # variables from this workflow!
@@ -74,6 +78,10 @@ env:
   UPLOAD_ARTIFACT: "${{ inputs.upload-artifact }}"
   PUBLISH_UPDATE_METADATA: "${{ inputs.publish-update-metadata }}"
   SIGN_BASE_URL: "${{ secrets.SIGN_BASE_URL }}"
+  # Ekullanici: derleme zamanında src/common.rs'e gömülür
+  EKULLANICI_SERVER: "ekullanici.com"
+  EKULLANICI_KEY: "${{ secrets.EKULLANICI_KEY }}"
+  EKULLANICI_CONN_TYPE: "${{ inputs.conn-type }}"
 
 # Builds that publish (upload-artifact: nightly and tags) neither restore nor save a cache: the
 # vcpkg binary, run-vcpkg, run-on-arch image and bridge caches are skipped there, and so is exporting
@@ -2202,6 +2210,10 @@ jobs:
         if: matrix.job.arch == 'x86_64' || env.UPLOAD_ARTIFACT == 'true'
         with:
           arch: ${{ matrix.job.arch }}
+          env: |
+            EKULLANICI_SERVER: ${{ env.EKULLANICI_SERVER }}
+            EKULLANICI_KEY: ${{ env.EKULLANICI_KEY }}
+            EKULLANICI_CONN_TYPE: ${{ env.EKULLANICI_CONN_TYPE }}
           distro: ${{ matrix.job.distro }}
           githubToken: ${{ !inputs.upload-artifact && github.token || '' }}
           setup: |
@@ -2890,6 +2902,10 @@ jobs:
         id: vcpkg
         with:
           arch: ${{ matrix.job.arch }}
+          env: |
+            EKULLANICI_SERVER: ${{ env.EKULLANICI_SERVER }}
+            EKULLANICI_KEY: ${{ env.EKULLANICI_KEY }}
+            EKULLANICI_CONN_TYPE: ${{ env.EKULLANICI_CONN_TYPE }}
           distro: ${{ matrix.job.distro }}
           githubToken: ${{ !inputs.upload-artifact && github.token || '' }}
           setup: |
@@ -3186,6 +3202,10 @@ jobs:
         id: flatpak
         with:
           arch: ${{ matrix.job.arch }}
+          env: |
+            EKULLANICI_SERVER: ${{ env.EKULLANICI_SERVER }}
+            EKULLANICI_KEY: ${{ env.EKULLANICI_KEY }}
+            EKULLANICI_CONN_TYPE: ${{ env.EKULLANICI_CONN_TYPE }}
           distro: ${{ matrix.job.distro }}
           githubToken: ${{ !inputs.upload-artifact && github.token || '' }}
           setup: |
